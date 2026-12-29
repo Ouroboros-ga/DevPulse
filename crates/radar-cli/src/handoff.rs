@@ -23,7 +23,8 @@ use windows_sys::Win32::{
 };
 
 // Bump on each incompatible or improved tray release. Legacy WinForms = 1, native = 2.
-pub const REVISION: usize = 4;
+pub const REVISION: usize = 5;
+// Keep the original identifiers so DevPulse can find and replace older trays.
 const PROPERTY: &str = "DevPortRadar.TrayRevision";
 const PREFIX: &str = "DevPortRadarTray.";
 

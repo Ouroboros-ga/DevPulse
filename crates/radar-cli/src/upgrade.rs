@@ -72,7 +72,7 @@ fn manifest(root: &Path) -> Result<Manifest> {
     plain(&file, false)?;
     let m: Manifest = serde_json::from_slice(&fs::read(file)?)?;
     ensure!(
-        m.product == "DevPort Radar"
+        (m.product == "DevPulse" || (m.revision <= 4 && m.product == "DevPort Radar"))
             && m.files.len() == FILES.len()
             && FILES.iter().all(|key| m.files.contains_key(*key)),
         "安装包文件清单不匹配"

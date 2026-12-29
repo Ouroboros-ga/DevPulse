@@ -221,7 +221,7 @@ impl Tray {
             return;
         }
         info.szTip.fill(0);
-        let tip = wide(&format!("DevPort Radar · {}{}", s.state.title(), s.last));
+        let tip = wide(&format!("DevPulse · {}{}", s.state.title(), s.last));
         info.szTip[..tip.len()].copy_from_slice(&tip);
         unsafe {
             let cmd = if self.shown.is_some() {
@@ -262,7 +262,7 @@ impl Tray {
                     MessageBoxW(
                         null_mut(),
                         wide("无法打开 radar-panel.exe，请检查便携目录。").as_ptr(),
-                        wide("DevPort Radar").as_ptr(),
+                        wide("DevPulse").as_ptr(),
                         MB_ICONERROR,
                     );
                 }
@@ -285,7 +285,7 @@ impl Tray {
                 wide(label).as_ptr(),
             );
         };
-        item(1, &format!("DevPort Radar · {}", s.state.title()), true);
+        item(1, &format!("DevPulse · {}", s.state.title()), true);
         SetMenuDefaultItem(menu, 1, 0);
         AppendMenuW(menu, MF_SEPARATOR, 0, null());
         item(2, "标记卡顿", matches!(s.state, State::Live | State::Late));
@@ -363,7 +363,7 @@ fn main() {
                 MessageBoxW(
                     null_mut(),
                     wide(&format!("{error:#}")).as_ptr(),
-                    wide("DevPort Radar").as_ptr(),
+                    wide("DevPulse").as_ptr(),
                     MB_ICONWARNING,
                 );
             }

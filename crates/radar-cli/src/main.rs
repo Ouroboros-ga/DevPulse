@@ -21,7 +21,7 @@ use radar_core::RadarEngine;
 #[command(
     name = "radar",
     version,
-    about = "DevPort & Agent Radar — Windows 本地开发端口与 AI Agent 资源诊断工具"
+    about = "DevPulse — Windows 本地开发端口与 AI Agent 资源诊断工具"
 )]
 struct Cli {
     #[command(subcommand)]

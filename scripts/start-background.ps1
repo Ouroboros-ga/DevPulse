@@ -73,7 +73,7 @@ if (Test-Path -LiteralPath $Pointer) {
         $State = [IO.File]::ReadAllText($Heartbeat) | ConvertFrom-Json
         $Live = Get-Process -Id $State.pid -ErrorAction SilentlyContinue
         if ($Live -and ($Live.Path -eq $Exe) -and ($State.state -eq 'running')) {
-            Write-Host "已有记录器 PID $($Live.Id)，最后采样 $($State.ts)"
+            Write-Host "DevPulse 正在采集，PID $($Live.Id)，最后采样 $($State.ts)"
             return
         }
     }
@@ -94,7 +94,7 @@ if ($Proc.HasExited -or !(Test-Path -LiteralPath $Heartbeat)) {
     throw "未确认记录器心跳，请检查 $LogErr 和 $SessionDir\health.log"
 }
 $State = [IO.File]::ReadAllText($Heartbeat) | ConvertFrom-Json
-Write-Host "已在后台启动飞行记录器！" -ForegroundColor Green
+Write-Host "DevPulse 已开始后台采集。" -ForegroundColor Green
 Write-Host "  PID:       $($State.pid)  (supervisor $($Proc.Id))"
 Write-Host "  程序路径:  $Exe"
 Write-Host "  会话目录:  $SessionDir"

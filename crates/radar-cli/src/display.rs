@@ -4,7 +4,7 @@ pub fn print_snapshot(snap: &FullSnapshot) {
     let t = &snap.tick;
     let m = &t.metrics;
 
-    println!("=== DevPort & Agent Radar Snapshot ===");
+    println!("=== DevPulse Snapshot ===");
     println!(
         "时间: {} | 核心: {} 线程 | 物理内存: {:.1} GB",
         t.ts, snap.logical_cores, snap.total_ram_gb

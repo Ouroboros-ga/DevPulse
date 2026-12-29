@@ -20,7 +20,7 @@ public static class TrayProbe {
             EnumThreadWindows(t.Id,delegate(IntPtr handle, IntPtr param) {
                 var name=new StringBuilder(256);
                 GetWindowText(handle,name,256);
-                if(!icon && name.ToString()=="DevPort Radar") result=handle;
+                if(!icon && name.ToString()=="DevPulse") result=handle;
                 if(icon) {
                     var key=new IconID{ size=Marshal.SizeOf(typeof(IconID)), hwnd=handle, id=1 };
                     Bounds b;

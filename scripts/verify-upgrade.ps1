@@ -58,7 +58,10 @@ try {
     foreach ($file in $Before.Keys) {
         if ((Get-FileHash -LiteralPath $file).Hash -ne $Before[$file]) {throw "Rollback failed $file"}
     }
-    if ((Test-Path "$App\radar-next.exe") -or (Test-Path "$App\radar-release.json")) {throw 'Partial install'}
+    # A previous release may already have a manifest. Its contents are checked above.
+    foreach ($name in @('radar-next.exe','radar-release.json')) {
+        if (!$Before.ContainsKey("$App\$name") -and (Test-Path -LiteralPath "$App\$name")) {throw "Partial install: $name"}
+    }
     'PASS: late file lock rolled back all changes and restarted previous tray'
     Invoke-UpgradeTest $true
     Assert-Package $true

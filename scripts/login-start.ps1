@@ -6,7 +6,11 @@ param(
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $PSScriptRoot
 $Launcher = Join-Path $PSScriptRoot 'start-background.ps1'
-$Path = Join-Path ([Environment]::GetFolderPath('Startup')) 'DevPort Radar.lnk'
+$Startup = [Environment]::GetFolderPath('Startup')
+$Path = Join-Path $Startup 'DevPulse.lnk'
+$Legacy = Join-Path $Startup 'DevPort Radar.lnk'
+# Reuse an existing shortcut so an upgrade never registers two launchers.
+if (!(Test-Path -LiteralPath $Path) -and (Test-Path -LiteralPath $Legacy)) { $Path = $Legacy }
 $PowerShell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
 $Arguments = '-NoProfile -NonInteractive -WindowStyle Hidden -File "' + $Launcher + '"'
 $Shell = New-Object -ComObject WScript.Shell
@@ -26,7 +30,7 @@ $Link.TargetPath = $PowerShell
 $Link.Arguments = $Arguments
 $Link.WorkingDirectory = $Root
 $Link.WindowStyle = 7
-$Link.Description = 'DevPort Radar - local recording for the current user'
+$Link.Description = 'DevPulse - local recording for the current user'
 $Link.IconLocation = (Join-Path $Root 'radar.exe') + ',0'
 $Link.Save()
 $Saved = $Shell.CreateShortcut($Path)

@@ -306,7 +306,7 @@ pub fn generate(dir: &Path, out: &Path, local_events: bool) -> Result<()> {
         "slow_samples":slow,"slow_segments":ui_segments,"pressure_samples":pressure_samples,
         "pressure_segments":pressure_segments,"pressure_threshold":threshold,"unknown":invalid,"legacy_250":ambiguous,
         "min_headroom":free,"tree_peaks":tree,"source_last_ms":points.last().unwrap().ms});
-    let mut md=format!("# DevPort & Agent Radar · 采样复盘\n\n{first} 至 {last}（本地时间），{} 条指标，{snaps} 份快照，{manual} 次打点，{} 处采样间隔异常，跳过 {bad} 条损坏记录。\n\n前台探针 ≥50 ms 或超时共 {slow} 个样本，合并为 {ui_segments} 段。不可用 {invalid} 条。资源压力 ≥{threshold} 分共 {pressure_samples} 个样本，合并为 {pressure_segments} 段。最小提交余量 {free}。\n\n",points.len(),d.gaps);
+    let mut md=format!("# DevPulse · 采样复盘\n\n{first} 至 {last}（本地时间），{} 条指标，{snaps} 份快照，{manual} 次打点，{} 处采样间隔异常，跳过 {bad} 条损坏记录。\n\n前台探针 ≥50 ms 或超时共 {slow} 个样本，合并为 {ui_segments} 段。不可用 {invalid} 条。资源压力 ≥{threshold} 分共 {pressure_samples} 个样本，合并为 {pressure_segments} 段。最小提交余量 {free}。\n\n",points.len(),d.gaps);
     if legacy > 0 {
         writeln!(md,"旧版自动告警 {} 次，与慢响应同点 {old_hits} 次。旧版有 {ambiguous} 个 250 ms 读数可能是探测失败，按历史口径保留。\n",old.len())?;
     }

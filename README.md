@@ -1,10 +1,12 @@
-# DevPort & Agent Radar
+# DevPulse
 
 **给 Windows 开发者用的本地端口、服务和 AI Agent 资源管理工具。**
 
-开着几个项目和 AI 编程助手时，任务管理器里可能排着十几个 `node.exe`。哪个占着 5173 端口？它跑的是哪个项目、哪个 Git 分支？关掉编辑器后，哪些 MCP 服务还留在后台？DevPort & Agent Radar 把端口、项目归属和进程资源放在一起，帮你判断该检查哪个服务、哪个 Agent 会话。
+开着几个项目和 AI 编程助手时，任务管理器里可能排着十几个 `node.exe`。哪个占着 5173 端口？它跑的是哪个项目、哪个 Git 分支？关掉编辑器后，哪些 MCP 服务还留在后台？DevPulse 把端口、项目归属和进程资源放在一起，帮你判断该检查哪个服务、哪个 Agent 会话。
 
-**[下载 Windows x64 便携包 · v0.3.1](https://github.com/Ouroboros-ga/StallScope/releases/download/v0.3.1/devport-radar-0.3.1-win-x64.zip)** · [更新说明与校验值](https://github.com/Ouroboros-ga/StallScope/releases/tag/v0.3.1) · [MIT 许可证](LICENSE)
+**[下载 Windows x64 便携包 · v0.3.2](https://github.com/Ouroboros-ga/DevPulse/releases/download/v0.3.2/devpulse-0.3.2-win-x64.zip)** · [更新说明与校验值](https://github.com/Ouroboros-ga/DevPulse/releases/tag/v0.3.2) · [MIT 许可证](LICENSE)
+
+从 [v0.3.1](https://github.com/Ouroboros-ga/DevPulse/releases/tag/v0.3.1) 升级时，把新包解压到新目录，双击 **0-升级或打开面板.bat** 即可。DevPulse 会接管旧托盘，正在进行的采集会继续写入原会话。原有的 `radar.exe` 命令和登录自启动设置仍然有效。
 
 ## 第一次使用
 
@@ -33,13 +35,13 @@ $ports.entries | Where-Object port -eq 5173 |
         @{Name='Branch'; Expression={$_.project.git_branch}}
 ```
 
-项目归属依赖可读取的工作目录、命令行及项目文件。信息不足时，项目或分支可能为空。孤儿进程标记只供排查，v0.3.1 不会自动结束你的开发进程。
+项目归属依赖可读取的工作目录、命令行及项目文件。信息不足时，项目或分支可能为空。孤儿进程标记只供排查，v0.3.2 不会自动结束你的开发进程。
 
 ## 产品方向与当前进度
 
 项目的目标是让开发者按项目和 Agent 会话管理本机服务，尤其是在多个 Git worktree、IDE 和 Agent 并行运行时。
 
-**v0.3.1 是第一阶段的诊断工具。** 端口与进程分析目前通过命令行和 2 号脚本提供。托盘面板负责后台采集、打点和报告。
+**v0.3.2 是第一阶段的诊断工具。** 端口与进程分析目前通过命令行和 2 号脚本提供。托盘面板负责后台采集、打点和报告。
 
 ### 规划中的功能
 

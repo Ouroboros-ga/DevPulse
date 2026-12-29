@@ -143,7 +143,7 @@ namespace RadarTray
             FormBorderStyle = FormBorderStyle.None;
             StartPosition = FormStartPosition.Manual;
             ShowInTaskbar = false;
-            Text = "DevPort Radar";
+            Text = "DevPulse";
             BackColor = Color.White;
             DoubleBuffered = true;
             KeyPreview = true;
@@ -274,7 +274,7 @@ namespace RadarTray
                 g.DrawLine(line, 20, 365, 360, 365);
             }
             Art.Logo(g, 20, 14, 29);
-            Art.Text(g, "DevPort Radar", 58, 28, 17, Art.Ink, true, "Segoe UI");
+            Art.Text(g, "DevPulse", 58, 28, 17, Art.Ink, true, "Segoe UI");
             using (var box = Art.Box(20, 57, 340, 128, 14))
             using (var bg = new LinearGradientBrush(new Point(20, 57), new Point(360, 185), Art.Ink, Art.Hex(0x11474D)))
             using (var ring = new Pen(Color.FromArgb(26, Art.Mint)))

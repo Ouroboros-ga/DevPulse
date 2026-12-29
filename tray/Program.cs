@@ -21,7 +21,9 @@ namespace RadarTray
                 // Only report the shortcut created by login-start.ps1. Never change it.
                 try
                 {
-                    string path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup), "DevPort Radar.lnk");
+                    string startup = Environment.GetFolderPath(Environment.SpecialFolder.Startup);
+                    string path = Path.Combine(startup, "DevPulse.lnk");
+                    if (!File.Exists(path)) path = Path.Combine(startup, "DevPort Radar.lnk");
                     if (!File.Exists(path)) return;
                     dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
                     dynamic shortcut = shell.CreateShortcut(path);
@@ -91,7 +93,7 @@ namespace RadarTray
         internal static bool ConfirmStop(Recording recorder, string session, Dashboard panel)
         {
             if (MessageBox.Show(panel, "停止本次采集并保存数据？\n托盘会保留，之后可以查看报告或开始新会话。",
-                "DevPort Radar", MessageBoxButtons.YesNo, MessageBoxIcon.Question,
+                "DevPulse", MessageBoxButtons.YesNo, MessageBoxIcon.Question,
                 MessageBoxDefaultButton.Button2) != DialogResult.Yes) return false;
             recorder.Stop(session);
             return true;
@@ -106,7 +108,7 @@ namespace RadarTray
 
         internal static void Error(string text)
         {
-            MessageBox.Show(text, "DevPort Radar", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageBox.Show(text, "DevPulse", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
     }
 

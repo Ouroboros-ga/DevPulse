@@ -3,9 +3,8 @@ $env:PATH = "$env:USERPROFILE\.cargo\bin;$env:PATH"
 
 $Root = Split-Path -Parent $PSScriptRoot
 $DistDir = Join-Path $Root "dist"
-$StageDir = Join-Path $DistDir ("releases\devport-radar-" + (Get-Date -Format "yyyyMMdd-HHmmss-fff"))
+$StageDir = Join-Path $DistDir ("releases\devpulse-" + (Get-Date -Format "yyyyMMdd-HHmmss-fff"))
 $StageScripts = Join-Path $StageDir "scripts"
-$ZipPath = Join-Path $DistDir "devport-radar-0.3.1-win-x64.zip"
 
 Write-Host "=== 1/4 静态编译零依赖 radar.exe (+crt-static) ===" -ForegroundColor Cyan
 Push-Location $Root
@@ -14,7 +13,7 @@ try {
     # Remap source paths embedded in panic messages. Keep paths with spaces intact.
     $CargoHome = if ($env:CARGO_HOME) { $env:CARGO_HOME } else { Join-Path $env:USERPROFILE '.cargo' }
     $env:CARGO_ENCODED_RUSTFLAGS = @('-C', 'target-feature=+crt-static',
-        "--remap-path-prefix=$CargoHome=/cargo", "--remap-path-prefix=$Root=/stallscope") -join [char]31
+        "--remap-path-prefix=$CargoHome=/cargo", "--remap-path-prefix=$Root=/devpulse") -join [char]31
     cargo build --release --workspace --locked
     if ($LASTEXITCODE -ne 0) {
         Write-Error "cargo build 失败，退出码 $LASTEXITCODE"
@@ -26,6 +25,10 @@ try {
     $env:CARGO_ENCODED_RUSTFLAGS = $PreviousFlags
     Pop-Location
 }
+
+$Version = ($Metadata.packages | Where-Object name -eq 'radar-cli').version
+if (!$Version) { throw '未找到 radar-cli 版本号' }
+$ZipPath = Join-Path $DistDir "devpulse-$Version-win-x64.zip"
 
 Write-Host "=== 2/4 组装便携目录 ===" -ForegroundColor Cyan
 if (Test-Path $StageDir) { throw "打包目录已存在，拒绝覆盖" }
@@ -112,7 +115,7 @@ foreach ($Action in @('Enable','Disable')) {
     [System.IO.File]::WriteAllText((Join-Path $StageDir $Name), $Bat, $Utf8NoBom)
 }
 $Readme = @"
-DevPort & Agent Radar — Windows 绿色便携版
+DevPulse — Windows 绿色便携版
 ============================================
 
 这是一个纯本地运行的 Windows 开发端口与 AI Agent 资源诊断工具。原生托盘常驻，按需打开的面板使用 Windows 自带的 .NET Framework 4.8。
@@ -195,7 +198,7 @@ foreach ($File in Get-ChildItem -LiteralPath $StageDir -Recurse -File) {
     $Key = $File.FullName.Substring($StageDir.Length + 1).Replace('\','/')
     $Hashes[$Key] = (Get-FileHash -Algorithm SHA256 -LiteralPath $File.FullName).Hash
 }
-$Manifest = [ordered]@{product='DevPort Radar'; revision=4; version='0.3.1'; files=$Hashes} | ConvertTo-Json -Depth 4
+$Manifest = [ordered]@{product='DevPulse'; revision=5; version=$Version; files=$Hashes} | ConvertTo-Json -Depth 4
 [IO.File]::WriteAllText((Join-Path $StageDir 'radar-release.json'), $Manifest, $Utf8NoBom)
 Copy-Item -LiteralPath (Join-Path $Root 'LICENSE') -Destination $StageDir
 [IO.File]::WriteAllText((Join-Path $StageDir 'THIRD-PARTY-NOTICES.txt'), $Notices.ToString(), $Utf8NoBom)
