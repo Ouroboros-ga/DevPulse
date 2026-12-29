@@ -1,0 +1,26 @@
+/target
+/data
+/dist
+*.log
+
+# Private workstation notes and replay checks tied to local recordings
+/docs/P0-v*.md
+/docs/PRD.md
+/scripts/verify-dec27-replay.ps1
+/scripts/verify-two-day-replay.py
+
+# Local captures, exports and environment settings
+session-*/
+.radar-backup-*/
+*.rdz*
+*.jsonl*
+report.html
+!crates/radar-cli/src/report.html
+report.md
+*.zip
+*.exe
+*.pdb
+.env
+.env.*
+.vscode/
+.idea/

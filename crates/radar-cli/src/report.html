@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DevPort Radar · 现场回放</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:1150px;padding:28px 4%;background:#0d1421;color:#e5edf6;font:14px/1.7 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+h1,h2,p{margin:0 0 8px}h1{font-size:25px}h2{font-size:18px;margin-top:24px}
+small,.muted{color:#a4b7cd}small{font-size:13px}strong{display:block;font-size:24px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin:20px 0}
+.card,details{background:#161f30;border:1px solid #28354b;border-radius:12px;padding:14px 18px;margin:6px 0}
+#range{color:#bad0ef}.ui{color:#ffab88}.res{color:#67c9ff}canvas{width:100%;height:172px;display:block}
+summary,button{cursor:pointer}button{font:inherit;border-radius:7px;padding:6px 13px;margin:4px 6px 4px 0;color:inherit;background:#1b2a40;border:1px solid #43536d}
+[aria-pressed=true]{background:#264e72;border-color:#81c3ff}summary{overflow-wrap:anywhere}details p{margin-top:9px;color:#b7c9da}
+#read{min-height:27px}input{width:100%;accent-color:#67c9ff}label{display:block}#notes{white-space:pre-line}
+select{color:inherit;background:#19293d;padding:7px;border-radius:6px;border:1px solid #475874;max-width:100%;font:inherit;margin:4px}
+.filters{display:flex;flex-wrap:wrap;gap:10px}.lead{color:#84dfc6}#events,#counts{overflow-wrap:anywhere}
+#breakdown{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap}td,th{border-bottom:1px solid #28354b;text-align:right;padding:5px 12px}td:first-child,th:first-child{text-align:left}
+</style>
+<h1>DevPort Radar · 现场回放</h1>
+<div id="range"></div>
+<div class="grid" id="stats"></div>
+<p class="muted" id="notes"></p>
+<section class="card">
+<div><b class="ui">前台探针 · ms</b>　<b class="res">资源压力 · 分</b>　<small>按时间分桶，各项保留峰值，断采留白</small></div>
+<canvas id="chart" aria-label="上图为前台响应，下图为资源压力"></canvas>
+<label><input id="cursor" type="range" value="0" min="0" aria-label="查看时间区间"></label>
+<div id="read"></div><small id="detail"></small>
+</section>
+<h2>使用场景</h2>
+<div class="card" id="breakdown"><small>按前台程序名识别，慢响应率只计算探针可用样本。无窗口不等于空闲。</small></div>
+<h2>系统事件与采样空档</h2><div id="events" class="card"></div>
+<h2>卡顿排查</h2>
+<p class="muted" id="rules"></p>
+<div class="filters"><label>场景 <select id="scene"></select></label><label>程序 <select id="app"></select></label></div>
+<p class="muted" id="selection"></p><div id="tabs"></div><p id="counts" class="lead"></p><div id="rows"></div>
+<h2>宿主进程树 · 快照峰值</h2><div id="trees"></div>
+<script>
+const D=__DATA__;
+const $=id=>document.getElementById(id), S=D.summary, pts=D.points, valid=pts.filter(Boolean);
+const fmt=(n,d=1)=>n==null?'—':Number(n).toFixed(d);
+const time=n=>new Date(n).toLocaleTimeString('zh-CN',{hour12:false});
+function el(tag,parent,txt){const x=document.createElement(tag);x.textContent=txt;parent.append(x);return x}
+$('range').textContent=S.from+' 至 '+S.to+' · 本地时间 · '+S.samples+' 条样本 · '+S.snapshots+' 份快照';
+const A=S.analysis;
+for(const [label,n] of [['低负载慢响应段',A.quiet_segments],['前台慢响应段',S.slow_segments],['资源压力段',S.pressure_segments],['手动打点',S.manual],['采样间隔异常',S.gaps.length]]){
+ const x=el('div',$('stats'),'');x.className='card';el('small',x,label);el('strong',x,n)
+}
+$('notes').textContent=['最小提交余量 '+S.min_headroom+'。前台 ≥50 ms 或超时 '+S.slow_samples+' 条，探针不可用 '+S.unknown+' 条，跳过异常数据 '+S.bad_rows+' 条。',
+ S.legacy_samples?'旧版自动告警 '+S.legacy_auto+' 次，慢样本同点触发 '+S.legacy_matches+' 次。旧版的 '+S.legacy_250+' 条 250 ms 记录可能包含探测失败。':'',
+ S.sample_max_ms!=null?'采集函数最长 '+fmt(S.sample_max_ms)+' ms（不含计划等待和写盘）。':'',
+ ...Object.entries(S.protected_ports).map(([p,n])=>'端口 '+p+' 的监听服务在 '+n+' 份历史快照中曾被列为孤儿候选，新版已排除监听服务。'),
+ ...S.gaps].filter(Boolean).join('\n');
+for(const [key,[mem,ts,n]] of Object.entries(S.tree_peaks)){
+ el('div',$('trees'),key.split(' · ')[0]+'　'+fmt(mem/1024,2)+' GiB　'+n+' 个进程　'+ts)
+}
+const slider=$('cursor'),canvas=$('chart'),start=valid[0][0],span=Math.max(1,valid.at(-1)[11]-start);
+slider.max=valid.length-1;
+slider.value=valid.reduce((k,p,i)=>p[1]>valid[k][1]?i:k,0);
+const capMs=Math.max(250,...valid.map(p=>Math.ceil(p[1]/50)*50));
+function draw(){
+ const w=canvas.clientWidth,h=canvas.clientHeight,r=window.devicePixelRatio||1;
+ canvas.width=w*r;canvas.height=h*r;const c=canvas.getContext('2d');c.scale(r,r);
+ const p=valid[+slider.value],x=t=>40+(w-49)*(t-start)/span;
+ c.font='11px system-ui';c.fillStyle='#a4b7cd';
+ for(const [i,y,cap,col] of [[1,70,capMs,'#ffab88'],[2,145,100,'#67c9ff']]){
+  c.fillText(cap,4,y-49);c.fillText('0',4,y);
+  c.fillRect(40,y,w-49,0.5);c.strokeStyle=col;c.beginPath();
+  for(const row of pts){if(!row||row[i]==null)continue;
+   const pos=x(row[0]);c.moveTo(pos,y);c.lineTo(pos,y-Math.max(1,Math.min(1,row[i]/cap)*56))}
+  c.stroke()
+ }
+ c.fillText(time(start),40,h-4);c.fillText(time(start+span),w-56,h-4);
+ c.fillStyle='#dbe8ff';c.fillRect(x(p[0]),6,1,142);
+ $('read').textContent=time(p[0])+' – '+time(p[11])+'　前台 '+fmt(p[1])+' ms　压力 '+fmt(p[2])+'　CPU '+fmt(p[3])+'%　单核 '+fmt(p[4])+'%　提交 '+fmt(p[5])+'%';
+ $('detail').textContent='磁盘 '+fmt(p[6],2)+' ms　新 PID '+p[7]+'　同名进程合计（GiB）　Antigravity '+fmt(p[8],2)+'　语言服务 '+fmt(p[9],2)+'　Codex '+fmt(p[10],2)
+}
+function jump(t){slider.value=valid.reduce((k,p,i)=>Math.abs(p[0]-t)<Math.abs(valid[k][0]-t)?i:k,0);draw()}
+canvas.onclick=e=>jump(start+span*((e.offsetX-40)/(canvas.clientWidth-49)));
+slider.oninput=draw;window.addEventListener('resize',draw);draw();
+const table=el('table',$('breakdown'),'');
+function line(tag,vals){const tr=el('tr',table,'');for(const v of vals)el(tag,tr,v)}
+line('th',['场景','总样本','探针可用','慢响应','慢响应率','超时','低压力慢','低负载慢']);
+for(const [name,c] of Object.entries(A.scenes).sort((a,b)=>b[1].slow-a[1].slow)){
+ line('td',[name,c.samples,c.valid,c.slow,c.valid?fmt(100*c.slow/c.valid,2)+'%':'—',c.timeouts,c.low,c.quiet])
+}
+const stamp=ms=>new Date(ms).toLocaleString('zh-CN',{hour12:false});
+const signal=x=>stamp(x.ms)+'　'+x.provider+' · '+x.id+'　'+x.category+'　记录 '+x.record;
+el('small',$('events'),S.system_source+'。共 '+S.system.length+' 条相关记录。时间重合仅作排查线索。');
+for(const g of A.gap_evidence)el('div',$('events'),stamp(g.start_ms)+' → '+stamp(g.end_ms)+'　间隔 '+fmt(g.duration_ms/1000)+' 秒，恢复时采集耗时 '+fmt(g.sample_ms)+' ms，期间匹配 '+g.signals.length+' 条记录').className='ui';
+for(const x of S.system){const b=el('button',$('events'),signal(x));b.onclick=()=>jump(x.ms)}
+$('rules').textContent='相邻慢样本按同一前台 PID、间隔 ≤15 秒合并，按段内最慢点分类。低压力指分数 <'+S.pressure_threshold+'，共 '+A.low_samples+' 个慢样本。低负载还要求 CPU <50%、最忙核 <92%、磁盘延迟 <8 ms、队列 <2、提交余量 ≥1 GiB、提交率 <95%、调度抖动 <8 ms，共 '+A.quiet_samples+' 个慢样本。前台程序是受测对象。展开查看证据，图表同步定位。';
+const bands=[['quiet','低负载'],['low','低压力（含低负载）'],['high','慢且高压'],['slow_ui','全部慢响应'],['resource_pressure','资源压力'],['manual','手动打点'],['all','原始取证']];
+const rows=k=>k==='all'?D.events:k==='manual'?D.manual:D.segments.filter(e=>k==='high'?e.kind==='slow_ui'&&!e.low_pressure:k==='quiet'||k==='low'?e.kind==='slow_ui'&&(k==='quiet'?e.quiet:e.low_pressure):e.kind===k);
+let active=A.quiet_segments?'quiet':S.slow_segments?'slow_ui':S.manual?'manual':'resource_pressure';
+function select(id,items){
+ const box=$(id);el('option',box,'全部').value='';
+ for(const v of [...new Set(items)].sort())el('option',box,v).value=v;
+ box.onchange=()=>list(active)
+}
+const peaks=D.segments.concat(D.manual);
+for(const key of ['scene','app'])select(key,peaks.map(e=>e[key]));
+function list(k){
+ active=k;
+ for(const id of ['scene','app'])$(id).disabled=k==='all';
+ const c=Object.hasOwn(A.apps,$('app').value)?A.apps[$('app').value]:A.scenes[$('scene').value];
+ $('selection').textContent=k==='all'?'原始取证显示全部事件，不应用筛选。':c?'所选'+($('app').value?'程序':'场景')+'共 '+c.samples+' 条样本，探针有效 '+c.valid+' 条，慢响应 '+c.slow+' 条，超时 '+c.timeouts+' 条。':'';
+ const filter=e=>['scene','app'].every(id=>!$(id).value||e[id]===$(id).value);
+ for(const [i,b] of Array.from($('tabs').children).entries()){
+  const [key,label]=bands[i];b.ariaPressed=String(key===k);
+  b.textContent=label+' '+rows(key).filter(e=>key==='all'||filter(e)).length
+ }
+ const box=$('rows');box.replaceChildren();
+ const src=rows(k).filter(e=>k==='all'||filter(e));
+ const labels=new Map();
+ for(const e of src)if(e.diagnosis){const l=e.diagnosis.label;labels.set(l,(labels.get(l)||0)+1)}
+ $('counts').textContent=[...labels].sort((a,b)=>b[1]-a[1]).map(([l,n])=>l+' '+n).join('　·　');
+ if(!src.length)el('div',box,'当前条件下暂无记录');
+ for(const e of src){
+  const d=el('details',box,'');
+  if(e.peak){
+   const probe=e.probe==='timeout'?'超时 ≥250 ms':fmt(e.ui_ms)+' ms';
+   el('summary',d,e.peak+'　'+e.scene+' · '+e.app+'　'+(e.diagnosis?.label||'')+'　'+probe+'　压力 '+fmt(e.pressure)+'　· '+e.count+' 个样本');
+   if(e.note)el('p',d,e.note);
+   if(e.diagnosis){
+    const a=e.diagnosis,t=e.thread;
+    el('p',d,a.why+' '+a.next).className='lead';
+    el('p',d,'前台 PID '+(e.pid??'—')+'　进程 CPU（单核计） '+fmt(e.fg_cpu)+'%　进程 I/O '+fmt(e.fg_io,2)+' MiB/s');
+    const flag=v=>v==null?'—':v?'是':'否';
+    el('p',d,t?'UI 线程 '+t.tid+'　观测 '+fmt(t.elapsed_ms)+' ms　CPU '+fmt(t.cpu_ms)+' ms　前台切换 '+flag(t.switched)+'　采样时点 +'+fmt(t.sample_ms)+' ms　等待链 '+(t.wait??'—')+'　关联 PID '+(t.owner_pid??'—')+'　循环 '+flag(t.cycle)+'　待完成 I/O '+flag(t.io_pending)+'　桌面合成错过 / 丢弃 '+(t.dwm_missed??'—')+' / '+(t.dwm_dropped??'—')+' 帧':'该样本没有 UI 线程或桌面合成证据。缺失项以 — 表示。');
+    if(a.other_apps.length)el('p',d,'前后 30 秒内也出现慢响应的应用　'+a.other_apps.join('，'));
+    for(const c of a.context)el('div',d,c.phase+'　慢样本 '+c.slow+' / '+c.n+'　最高压力 '+fmt(c.max_pressure)+'　CPU '+fmt(c.cpu)+'%　磁盘 '+fmt(c.disk,2)+' ms　调度抖动 '+fmt(c.jitter,2)+' ms　最小余量 '+fmt(c.free,2)+' GiB');
+   }
+   for(const x of e.signals)el('p',d,'该段及前后 5 秒　'+signal(x));
+   el('p',d,'磁盘队列 '+fmt(e.queue,2)+'　提交率 '+fmt(e.commit)+'%　GPU '+fmt(e.gpu)+'%');
+   el('p',d,e.start+' — '+e.end+(e.ambiguous?'　含旧版不确定读数':'')+'　CPU '+fmt(e.cpu)+'%　最高单核 '+fmt(e.core)+'%　提交余量 '+fmt(e.free,2)+' GiB　变化 '+fmt(e.growth)+' MiB/s');
+   el('p',d,e.parts.map(v=>v.detail).join(' · ')||'无显著资源压力项');
+   el('p',d,'同期新进程　'+(e.spawns.map(([n,v])=>n+' × '+v).join('，')||'未观测到'));
+   const nearest=D.events.filter(x=>Math.abs(x.epoch-e.epoch)<=15000).sort((a,b)=>Math.abs(a.epoch-e.epoch)-Math.abs(b.epoch-e.epoch))[0];
+   if(nearest)el('p',d,'邻近取证 '+nearest.time+'　CPU '+nearest.cpu.join('，')+'　I/O '+nearest.io.join('，'))
+  }else{
+   el('summary',d,e.time+'　'+e.note);
+   el('p',d,'CPU '+e.cpu.join('，')+'　I/O '+e.io.join('，')+'　峰值前后各 '+e.before+' / '+e.after+' 条样本')
+  }
+  d.ontoggle=()=>{if(d.open)jump(e.epoch)}
+ }
+}
+for(const [k,label] of bands){const b=el('button',$('tabs'),label);b.dataset.key=k;b.onclick=()=>list(k)}
+list(active);
+</script></html>
