@@ -1,5 +1,7 @@
 # StallScope
 
+**[下载 Windows x64 便携包 · v0.3.1](https://github.com/Ouroboros-ga/StallScope/releases/download/v0.3.1/devport-radar-0.3.1-win-x64.zip)** · [更新说明与校验值](https://github.com/Ouroboros-ga/StallScope/releases/tag/v0.3.1) · [MIT 许可证](LICENSE)
+
 Windows 卡顿现场记录器。感觉编辑器、浏览器或桌面突然卡住时，按 **Ctrl + Alt + F9**。稍后打开离线报告，就能沿着时间线查看打点前 30 秒和后 15 秒的采样，比较前台窗口响应、CPU、内存、磁盘和进程活动。
 
 StallScope 是这个项目的仓库名。为兼容已有安装，Windows 托盘和便携包沿用 **DevPort Radar**，命令行程序为 `radar.exe`。

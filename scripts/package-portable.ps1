@@ -1,6 +1,5 @@
 ﻿$ErrorActionPreference = 'Stop'
 $env:PATH = "$env:USERPROFILE\.cargo\bin;$env:PATH"
-$env:RUSTFLAGS = "-C target-feature=+crt-static"
 
 $Root = Split-Path -Parent $PSScriptRoot
 $DistDir = Join-Path $Root "dist"
@@ -10,13 +9,21 @@ $ZipPath = Join-Path $DistDir "devport-radar-0.3.1-win-x64.zip"
 
 Write-Host "=== 1/4 静态编译零依赖 radar.exe (+crt-static) ===" -ForegroundColor Cyan
 Push-Location $Root
+$PreviousFlags = $env:CARGO_ENCODED_RUSTFLAGS
 try {
+    # Remap source paths embedded in panic messages. Keep paths with spaces intact.
+    $CargoHome = if ($env:CARGO_HOME) { $env:CARGO_HOME } else { Join-Path $env:USERPROFILE '.cargo' }
+    $env:CARGO_ENCODED_RUSTFLAGS = @('-C', 'target-feature=+crt-static',
+        "--remap-path-prefix=$CargoHome=/cargo", "--remap-path-prefix=$Root=/stallscope") -join [char]31
     cargo build --release --workspace --locked
     if ($LASTEXITCODE -ne 0) {
         Write-Error "cargo build 失败，退出码 $LASTEXITCODE"
         exit $LASTEXITCODE
     }
+    $Metadata = cargo metadata --format-version 1 --locked --filter-platform x86_64-pc-windows-msvc | ConvertFrom-Json
+    if ($LASTEXITCODE -ne 0 -or !$Metadata.packages) { throw '无法获取依赖清单' }
 } finally {
+    $env:CARGO_ENCODED_RUSTFLAGS = $PreviousFlags
     Pop-Location
 }
 
@@ -170,6 +177,17 @@ DevPort & Agent Radar — Windows 绿色便携版
   radar.exe agents            查看 Agent 进程森林与重复 MCP 检测
   radar.exe doctor            Windows 开发环境体检
 "@
+$License = [IO.File]::ReadAllText((Join-Path $Root 'LICENSE'))
+$Notices = [Text.StringBuilder]::new()
+foreach ($Package in ($Metadata.packages | Where-Object source | Sort-Object name,version)) {
+    $Dir = Split-Path -Parent $Package.manifest_path
+    $Texts = @(Get-ChildItem -LiteralPath $Dir -File | Where-Object Name -Match '^LICENSE(\.txt|-MIT|-UNICODE)?$' | Sort-Object Name)
+    if (!$Texts.Count -or $Package.license -notmatch 'MIT') { throw "请检查依赖许可证 $($Package.name)" }
+    [void]$Notices.AppendLine("----- $($Package.name) $($Package.version) -----")
+    foreach ($Text in $Texts) { [void]$Notices.AppendLine([IO.File]::ReadAllText($Text.FullName)) }
+}
+# In-place upgrades copy this file. Keep the existing update manifest format compatible.
+$Readme += "`r`n`r`n$License`r`nThird-party notices`r`n$Notices"
 [System.IO.File]::WriteAllText((Join-Path $StageDir "README-使用说明.txt"), $Readme, $Utf8Bom)
 
 $Hashes = [ordered]@{}
@@ -179,6 +197,8 @@ foreach ($File in Get-ChildItem -LiteralPath $StageDir -Recurse -File) {
 }
 $Manifest = [ordered]@{product='DevPort Radar'; revision=4; version='0.3.1'; files=$Hashes} | ConvertTo-Json -Depth 4
 [IO.File]::WriteAllText((Join-Path $StageDir 'radar-release.json'), $Manifest, $Utf8NoBom)
+Copy-Item -LiteralPath (Join-Path $Root 'LICENSE') -Destination $StageDir
+[IO.File]::WriteAllText((Join-Path $StageDir 'THIRD-PARTY-NOTICES.txt'), $Notices.ToString(), $Utf8NoBom)
 
 Write-Host "=== 3/4 生成压缩包 ===" -ForegroundColor Cyan
 

@@ -5,6 +5,7 @@ members = ["crates/radar-core", "crates/radar-cli"]
 [workspace.package]
 version = "0.3.1"
 edition = "2021"
+license = "MIT"
 
 [workspace.dependencies]
 anyhow = "1.0"
