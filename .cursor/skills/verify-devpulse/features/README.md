@@ -6,6 +6,7 @@
 | --- | --- | --- |
 | [G1-01 · 双工作树端口核验](two-worktrees.md) | `verify.ps1` | 两个监听实例及其工作树 |
 | [G1-02 · 运行实例与生命周期](lifecycle.md) | `verify-lifecycle.ps1` | 快照、ETW、混合方案、时间证据和空档 |
+| [G1-04 · 项目与工作树归属](projects.md) | `verify-projects.ps1` | 稳定 Node、Python 实例的双向核对、冲突降级、可见性与配对开销 |
 
 从仓库根目录按[对应场景](../SKILL.md)的 Launch 和 Doctor 建立条件。每次记录命令、退出码、run ID、实际请求、响应、候选原始输出与清理复查。入口未跑到时写明原因，不用另一条入口的成功代替。原始路径、端口、PID 和服务标识只保留在本机。
 

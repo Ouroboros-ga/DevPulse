@@ -1,12 +1,13 @@
 ---
 name: verify-devpulse
-description: 在 Windows 上独立验证 DevPulse。按票复跑 G1-01 双工作树或 G1-02 运行实例与生命周期，核对公开 JSON、权限、失败样本与清理证据。
+description: 在 Windows 上独立验证 DevPulse。按票复跑 G1-01 双工作树、G1-02 运行实例与生命周期或 G1-04 项目与工作树归属，核对公开 JSON、权限、失败样本与清理证据。
 ---
 
 # DevPulse 独立验证
 
 先读 [场景索引](features/README.md)，只运行当前票的入口。所有 PowerShell 命令从仓库根目录发起。无需启动 radar、托盘或历史采集。
 
+- [G1-04 · 项目与工作树归属](features/projects.md) 用 `verify-projects.ps1`。只查询自建实例，不需端口、UAC 或生命周期采集。分开核对工作目录、入口、项目、仓库、工作树、分支及版本未知的证据。
 - [G1-02 · 运行实例与生命周期](features/lifecycle.md) 用 `verify-lifecycle.ps1`。普通权限启动，只有明确选择 `-Enhanced` 才请求 UAC 运行限时的只读 ETW 候选。控制器不得提权。按场景页复算，实验能执行与捕获完整性分别判断。
 - [G1-01 · 双工作树](features/two-worktrees.md) 用原有 `verify.ps1`。以下 Launch 至 Helpers 仅适用于 [#2](https://github.com/Ouroboros-ga/DevPulse/issues/2)。
 
