@@ -5,6 +5,8 @@ description: 在 Windows 上独立验证 DevPulse。按票复跑 G1-01 双工作
 
 # DevPulse 独立验证
 
+端口与实例核对按 [G1-05](features/endpoints.md) 运行。
+
 先读 [场景索引](features/README.md)，只运行当前票的入口。所有 PowerShell 命令从仓库根目录发起。无需启动 radar、托盘或历史采集。
 
 - [G1-04 · 项目与工作树归属](features/projects.md) 用 `verify-projects.ps1`。只查询自建实例，不需端口、UAC 或生命周期采集。分开核对工作目录、入口、项目、仓库、工作树、分支及版本未知的证据。

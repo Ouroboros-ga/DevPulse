@@ -4,6 +4,7 @@
 
 | 场景 | 执行入口 | 验证对象 |
 | --- | --- | --- |
+| [G1-05 · 端点与实例](endpoints.md) | `experiments/g1-05/verify.py` | 绑定、共享、易主与历史 |
 | [G1-01 · 双工作树端口核验](two-worktrees.md) | `verify.ps1` | 两个监听实例及其工作树 |
 | [G1-02 · 运行实例与生命周期](lifecycle.md) | `verify-lifecycle.ps1` | 快照、ETW、混合方案、时间证据和空档 |
 | [G1-04 · 项目与工作树归属](projects.md) | `verify-projects.ps1` | 稳定 Node、Python 实例的双向核对、冲突降级、可见性与配对开销 |
