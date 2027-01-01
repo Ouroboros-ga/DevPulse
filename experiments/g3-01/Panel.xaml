@@ -1,0 +1,80 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Width="1036" Height="705" MinWidth="990" MinHeight="530" WindowStartupLocation="CenterScreen"
+        Title="DevPulse  /  模拟回放  ·  WPF" FontFamily="Microsoft YaHei UI" FontSize="14"
+        Background="#0F1724" Foreground="#E7EFFB">
+  <Window.Resources>
+    <Style TargetType="Button">
+      <Setter Property="Background" Value="#1C283A"/>
+      <Setter Property="Foreground" Value="#E7EFFB"/>
+      <Setter Property="Padding" Value="13,5"/>
+      <Setter Property="Margin" Value="3,0"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+              <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#246469"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".45"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style TargetType="TextBox">
+      <Setter Property="Background" Value="#1C283A"/>
+      <Setter Property="Foreground" Value="#E7EFFB"/>
+      <Setter Property="CaretBrush" Value="#67E1C4"/>
+      <Setter Property="Padding" Value="6,4"/>
+      <Setter Property="BorderBrush" Value="#44566E"/>
+    </Style>
+  </Window.Resources>
+  <Grid Margin="20,14,20,18">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="51"/><RowDefinition Height="34"/><RowDefinition Height="40"/>
+      <RowDefinition Height="29"/><RowDefinition/><RowDefinition Height="102"/>
+    </Grid.RowDefinitions>
+    <TextBlock Text="DevPulse    /    模拟回放 · 非本机数据" Foreground="#67E1C4" FontWeight="Bold" FontSize="20"/>
+    <TextBlock Name="Hot" HorizontalAlignment="Right" Margin="0,5"/>
+    <DockPanel Grid.Row="1">
+      <TextBlock Text="搜索" Foreground="#67E1C4" VerticalAlignment="Center" Width="48"/>
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="6,0,0,0">
+        <Button Name="Clear" Content="清空"/><Button Name="Cpu" Content="CPU ↓"/>
+        <Button Name="Mem" Content="内存 ↓"/><Button Name="Pause" Content="暂停"/>
+        <Button Name="Next" Content="下一帧"/><Button Name="Hide" Content="隐藏"/>
+        <Button Name="Exit" Content="退出" Foreground="#67E1C4"/>
+      </StackPanel>
+      <TextBox Name="Query" AutomationProperties.Name="搜索" VerticalContentAlignment="Center"/>
+    </DockPanel>
+    <TextBlock Grid.Row="2" Name="Status" VerticalAlignment="Center"/>
+    <TextBlock Grid.Row="3" Foreground="#67E1C4" FontFamily="Consolas" FontSize="15"
+        xml:space="preserve">PID     进程             CPU      工作集     端口    依据   工作树</TextBlock>
+    <ListBox Grid.Row="4" Name="Rows" AutomationProperties.Name="资源" Background="#0F1724" Foreground="#E7EFFB"
+        BorderThickness="0" FontFamily="Consolas" FontSize="15" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+        VirtualizingStackPanel.IsVirtualizing="True" VirtualizingStackPanel.VirtualizationMode="Recycling">
+      <ListBox.ItemContainerStyle>
+        <Style TargetType="ListBoxItem">
+          <Setter Property="Height" Value="29"/>
+          <Setter Property="Template">
+            <Setter.Value>
+              <ControlTemplate TargetType="ListBoxItem">
+                <Border Background="{TemplateBinding Background}" Padding="3,3">
+                  <ContentPresenter VerticalAlignment="Center"/>
+                </Border>
+                <ControlTemplate.Triggers>
+                  <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#25415A"/></Trigger>
+                  <Trigger Property="IsSelected" Value="True"><Setter Property="Background" Value="#16616A"/></Trigger>
+                </ControlTemplate.Triggers>
+              </ControlTemplate>
+            </Setter.Value>
+          </Setter>
+        </Style>
+      </ListBox.ItemContainerStyle>
+    </ListBox>
+    <TextBox Grid.Row="5" Name="Detail" AutomationProperties.Name="详情" IsReadOnly="True"
+        VerticalScrollBarVisibility="Auto" TextWrapping="Wrap" Margin="0,12,0,0"/>
+  </Grid>
+</Window>

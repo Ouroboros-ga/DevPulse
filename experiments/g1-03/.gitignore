@@ -1,0 +1,4 @@
+/evidence/
+/.local/
+__pycache__/
+*.pyc
